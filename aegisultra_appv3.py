@@ -22,11 +22,11 @@ import streamlit as st
 
 os.environ["ARROW_DEFAULT_MEMORY_POOL"] = "system"
 
-APP_NAME = "雨姐 Aegis Ultra V2 VIP Match Centre"
-APP_VERSION = "4.0.0"
+APP_NAME = "雨姐 Aegis Ultra V3 VIP Match Centre"
+APP_VERSION = "4.1.0"
 
 DEFAULT_SHEET_ID = (
-    "1uOnql_vI_L2OMMNOEgfiUI8uaIArryEOcVYggdLGnLY"
+    "1RejS-0Iksz0OnFoR5Fcq1niOmJ9yjVqQj9OBHhuHalE"
 )
 
 VISIBLE_STATUSES = {
@@ -94,7 +94,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
     menu_items={
         "About": (
-            "Aegis Ultra V2 VIP Match Centre\n\n"
+            "Aegis Ultra V3 VIP Match Centre\n\n"
             "Private member portal."
         ),
     },
@@ -4424,7 +4424,7 @@ with st.sidebar:
         "頁面",
         [
             "⚽ Match Centre",
-            "📌 過關專區",
+            "📌 角球專區",
             "🧺 我的選擇",
             "📜 完場紀錄",
         ],
@@ -4812,7 +4812,7 @@ if navigation == "⚽ Match Centre":
 # 23. Manual Parlay Corner
 # ============================================================
 
-elif navigation == "📌 過關專區":
+elif navigation == "📌 角球專區":
     render_html(
         """
         <div class="parlay-hero">
@@ -4821,11 +4821,11 @@ elif navigation == "📌 過關專區":
             </div>
 
             <div class="parlay-hero-title">
-                📌 雨姐過關專區
+                📌 雨姐角球專區
             </div>
 
             <div class="parlay-hero-copy">
-                集中查看最新人手過關推介、文字訊息及圖片。
+                集中查看最新人手角球推介、文字訊息及圖片。
                 本區內容以簡單公告形式顯示，不會進行
                 自動計算、盤口分析或結果結算。
             </div>
@@ -4843,7 +4843,7 @@ elif navigation == "📌 過關專區":
 
     with refresh_column:
         if st.button(
-            "🔄 更新過關專區",
+            "🔄 更新角球專區",
             key="refresh_parlay_corner",
             use_container_width=True,
         ):
@@ -4870,7 +4870,7 @@ elif navigation == "📌 過關專區":
                     📭
                 </div>
 
-                暫時未有過關推介。
+                暫時未有角球推介。
                 <br>
                 新的 Google Form 提交內容將會顯示在這裡。
             </div>
@@ -4886,7 +4886,7 @@ elif navigation == "📌 過關專區":
         ):
             title = clean_text(
                 post.get("title")
-            ) or "最新過關推介"
+            ) or "最新角球推介"
 
             recommendation = clean_text(
                 post.get("recommendation")
