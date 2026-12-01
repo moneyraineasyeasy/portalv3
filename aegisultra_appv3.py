@@ -22,11 +22,11 @@ import streamlit as st
 
 os.environ["ARROW_DEFAULT_MEMORY_POOL"] = "system"
 
-APP_NAME = "雨姐 Aegis Ultra V3 VIP Match Centre"
-APP_VERSION = "4.1.0"
+APP_NAME = "雨姐 Aegis Ultra V2 VIP Match Centre"
+APP_VERSION = "4.0.0"
 
 DEFAULT_SHEET_ID = (
-    "1RejS-0Iksz0OnFoR5Fcq1niOmJ9yjVqQj9OBHhuHalE"
+    "1uOnql_vI_L2OMMNOEgfiUI8uaIArryEOcVYggdLGnLY"
 )
 
 VISIBLE_STATUSES = {
@@ -94,7 +94,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
     menu_items={
         "About": (
-            "Aegis Ultra V3 VIP Match Centre\n\n"
+            "Aegis Ultra V2 VIP Match Centre\n\n"
             "Private member portal."
         ),
     },
@@ -1733,6 +1733,84 @@ def stable_recommendation_id(
     ).hexdigest()[:18]
 
     return f"auto_{digest}"
+
+
+# ============================================================
+# 3c. Compatibility helpers（補齊從未定義的全域函式，避免 NameError 崩站）
+#     全部為唯讀／純展示，不影響任何資料流；analysis 相關一律回空，
+#     因盤口走勢已改為人手「盤口支持度」。
+# ============================================================
+
+def tier_presentation(tier=None, *args, **kwargs):
+    """回傳分級呈現資訊（label / css class）。"""
+    tier = clean_text(tier)
+    table = {
+        "S": ("S 級", "tier-s"),
+        "A": ("A 級", "tier-a"),
+        "B": ("B 級", "tier-b"),
+        "C": ("C 級", "tier-c"),
+    }
+    label, cls = table.get(tier.upper() if tier else "", (tier or "未分級", "tier-na"))
+    return {"label": label, "class": cls, "tier": tier}
+
+
+def period_presentation(period=None, *args, **kwargs):
+    """回傳全場／半場時段呈現資訊。"""
+    period = clean_text(period)
+    table = {
+        "FT": ("全場", "period-ft"),
+        "FULL_TIME": ("全場", "period-ft"),
+        "HT": ("半場", "period-ht"),
+        "HALF_TIME": ("半場", "period-ht"),
+    }
+    label, cls = table.get(period.upper() if period else "", (period or "全場", "period-ft"))
+    return {"label": label, "class": cls, "period": period}
+
+
+def result_badge(result=None, *args, **kwargs):
+    """回傳勝負結果徽章文字。"""
+    result = clean_text(result)
+    table = {"W": "✅ 贏", "L": "❌ 輸", "D": "➖ 和", "P": "⏸ 待定",
+             "WIN": "✅ 贏", "LOSS": "❌ 輸", "DRAW": "➖ 和"}
+    return table.get(result.upper() if result else "", result or "—")
+
+
+def format_ev(value=None, *args, **kwargs):
+    """把 EV 數值格式化為百分比字串；無法解析時回空。"""
+    number = safe_float(value)
+    if number is None:
+        return ""
+    return f"{number * 100:+.2f}%" if abs(number) <= 1 else f"{number:+.2f}%"
+
+
+def parse_json_field(value=None, default=None, *args, **kwargs):
+    """容錯解析 JSON 欄位（字串 / list / dict / 空值皆可）。"""
+    if default is None:
+        default = []
+    if value is None:
+        return default
+    if isinstance(value, (list, dict)):
+        return value
+    text = clean_text(value) or str(value)
+    if not text:
+        return default
+    try:
+        return json.loads(text)
+    except Exception:
+        return default
+
+
+def selection_warnings(*args, **kwargs):
+    """選擇警告：目前一律無警告（回空 list），保留呼叫點相容。"""
+    return []
+
+
+def analysis_for_match(analysis_df=None, match_id=None, *args, **kwargs):
+    """查詢指定賽事的分析資料。
+    盤口走勢已改為人手「盤口支持度」，此處一律回 None；
+    analysis 工作表仍照常 fetch 並保留，供 appscript 使用。
+    """
+    return None
 
 
 # ============================================================
@@ -4396,10 +4474,12 @@ user = st.session_state.portal_user
 def get_analysis_for(
     match_id: str,
 ) -> Optional[Dict[str, Any]]:
-    return analysis_for_match(
-        analysis_df,
-        match_id,
-    )
+    # 盤口走勢已改為人手「盤口支持度」，analysis 面板不再渲染；
+    # analysis_df 仍照常 fetch 保留，供 appscript 使用。
+    try:
+        return analysis_for_match(analysis_df, match_id)
+    except Exception:
+        return None
 
 
 # ============================================================
@@ -4424,7 +4504,7 @@ with st.sidebar:
         "頁面",
         [
             "⚽ Match Centre",
-            "📌 角球專區",
+            "📌 過關專區",
             "🧺 我的選擇",
             "📜 完場紀錄",
         ],
@@ -4812,7 +4892,7 @@ if navigation == "⚽ Match Centre":
 # 23. Manual Parlay Corner
 # ============================================================
 
-elif navigation == "📌 角球專區":
+elif navigation == "📌 過關專區":
     render_html(
         """
         <div class="parlay-hero">
@@ -4821,11 +4901,11 @@ elif navigation == "📌 角球專區":
             </div>
 
             <div class="parlay-hero-title">
-                📌 雨姐角球專區
+                📌 雨姐過關專區
             </div>
 
             <div class="parlay-hero-copy">
-                集中查看最新人手角球推介、文字訊息及圖片。
+                集中查看最新人手過關推介、文字訊息及圖片。
                 本區內容以簡單公告形式顯示，不會進行
                 自動計算、盤口分析或結果結算。
             </div>
@@ -4843,7 +4923,7 @@ elif navigation == "📌 角球專區":
 
     with refresh_column:
         if st.button(
-            "🔄 更新角球專區",
+            "🔄 更新過關專區",
             key="refresh_parlay_corner",
             use_container_width=True,
         ):
@@ -4870,7 +4950,7 @@ elif navigation == "📌 角球專區":
                     📭
                 </div>
 
-                暫時未有角球推介。
+                暫時未有過關推介。
                 <br>
                 新的 Google Form 提交內容將會顯示在這裡。
             </div>
@@ -4886,7 +4966,7 @@ elif navigation == "📌 角球專區":
         ):
             title = clean_text(
                 post.get("title")
-            ) or "最新角球推介"
+            ) or "最新過關推介"
 
             recommendation = clean_text(
                 post.get("recommendation")
