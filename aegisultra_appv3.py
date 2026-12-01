@@ -26,7 +26,7 @@ APP_NAME = "雨姐 Aegis Ultra V2 VIP Match Centre"
 APP_VERSION = "4.0.0"
 
 DEFAULT_SHEET_ID = (
-    "1RejS-0Iksz0OnFoR5Fcq1niOmJ9yjVqQj9OBHhuHalE"
+    "1uOnql_vI_L2OMMNOEgfiUI8uaIArryEOcVYggdLGnLY"
 )
 
 VISIBLE_STATUSES = {
@@ -1764,7 +1764,7 @@ def period_presentation(period=None, *args, **kwargs):
         "HALF_TIME": ("半場", "period-ht"),
     }
     label, cls = table.get(period.upper() if period else "", (period or "全場", "period-ft"))
-    return {"label": label, "class": cls, "period": period}
+    return label, cls
 
 
 def result_badge(result=None, *args, **kwargs):
