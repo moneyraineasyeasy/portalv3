@@ -4715,12 +4715,12 @@ if navigation == "⚽ Match Centre":
         ].map(safe_bool).sum()
     )
 
+    # 盤口走勢已改為人手「盤口支持度」，此計數改用 odds_support_level
     movement_count = int(
-        active_recommendations[
-            "movement_verdict"
-            .map(clean_upper)
-            .ne("")
-        ].sum()
+        active_recommendations["odds_support_level"]
+        .map(clean_upper)
+        .ne("")
+        .sum()
     )
 
     first, second, third, fourth, fifth = (
