@@ -63,6 +63,9 @@ RECOMMENDATION_DEFAULTS: Dict[str, Any] = {
     "price_status": "",
     "commentary": "",
     "is_heavy": False,
+    "odds_support_level": "",
+    "cs_1": "",
+    "cs_2": "",
     "conflict_ids": "",
     "compatibility_group": "",
     "status": "",
@@ -4717,7 +4720,9 @@ if navigation == "⚽ Match Centre":
 
     # 盤口走勢已改為人手「盤口支持度」，此計數改用 odds_support_level
     movement_count = int(
-        active_recommendations["odds_support_level"]
+        active_recommendations.get(
+            "odds_support_level", pd.Series(dtype="object")
+        )
         .map(clean_upper)
         .ne("")
         .sum()
