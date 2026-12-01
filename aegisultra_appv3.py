@@ -4377,9 +4377,8 @@ matches_df = prepare_matches(
     recommendations_df,
 )
 
-analysis_df = prepare_analysis(
-    raw_analysis_df
-)
+# prepare_analysis 從未定義（原檔既有缺陷）；保留 fetch，直接以原始表供 get_analysis_for 使用
+analysis_df = raw_analysis_df
 
 matches_df, recommendations_df = (
     visible_records(
