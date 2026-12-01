@@ -3,7 +3,6 @@ from __future__ import annotations
 import hashlib
 import hmac
 import html
-import json
 import math
 import os
 import re
@@ -18,16 +17,16 @@ import streamlit as st
 
 
 # ============================================================
-# AEGIS ULTRA V3 VIP MATCH CENTRE
+# AEGIS ULTRA V2 VIP MATCH CENTRE
 # ============================================================
 
 os.environ["ARROW_DEFAULT_MEMORY_POOL"] = "system"
 
-APP_NAME = "雨姐 Aegis Ultra V3 VIP Match Centre"
+APP_NAME = "雨姐 Aegis Ultra V2 VIP Match Centre"
 APP_VERSION = "4.0.0"
 
 DEFAULT_SHEET_ID = (
-    "1RejS-0Iksz0OnFoR5Fcq1niOmJ9yjVqQj9OBHhuHalE"
+    "1uOnql_vI_L2OMMNOEgfiUI8uaIArryEOcVYggdLGnLY"
 )
 
 VISIBLE_STATUSES = {
@@ -648,24 +647,6 @@ st.markdown(
         border-color: rgba(217, 70, 239, 0.23);
     }
 
-    .period-2h {
-        color: #fcd34d;
-        background: rgba(245, 158, 11, 0.12);
-        border-color: rgba(245, 158, 11, 0.26);
-    }
-
-    .tier-pill-score {
-        color: #ddd6fe;
-        background: rgba(139, 92, 246, 0.14);
-        border: 1px solid rgba(139, 92, 246, 0.28);
-    }
-
-    .tier-pill-unknown {
-        color: #cbd5e1;
-        background: rgba(148, 163, 184, 0.11);
-        border: 1px solid rgba(148, 163, 184, 0.20);
-    }
-
     .heavy-pill {
         margin-left: 0.38rem;
         color: #fff7ed;
@@ -1119,50 +1100,26 @@ st.markdown(
         .match-heading {
             padding: 1rem;
         }
-
-        /* ---- V3 analysis tables ---- */
-        .analysis-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 0.5rem 0 1rem 0;
-            font-size: 0.9rem;
-        }
-
-        .analysis-table th {
-            background: #1e293b;
-            color: #e2e8f0;
-            padding: 0.6rem 0.8rem;
-            text-align: left;
-            font-weight: 600;
-            border-bottom: 2px solid #334155;
-            white-space: nowrap;
-        }
-
-        .analysis-table td {
-            padding: 0.55rem 0.8rem;
-            border-bottom: 1px solid #1e293b;
-            color: #cbd5e1;
-        }
-
-        .analysis-table tr:hover td {
-            background: rgba(59, 130, 246, 0.05);
-        }
-
-        .stress-container {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
-
-        .stress-group {
-            color: #93c5fd;
-            font-size: 0.95rem;
-            padding: 0.4rem 0;
-            border-bottom: 1px solid #1e293b;
-            margin-bottom: 0.3rem;
-        }
     }
-    </style>
+    
+/* ---- Odds Support Level (綠→黃→紅) ---- */
+.odds-support {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 0.85em;
+    margin: 4px 6px 4px 0;
+    letter-spacing: 0.02em;
+}
+.odds-support-strong-yes   { background: #0a7a3a; color: #ffffff; }
+.odds-support-yes          { background: #4caf72; color: #0d2417; }
+.odds-support-mixed        { background: #d9a406; color: #241c00; }
+.odds-support-no           { background: #d9534f; color: #ffffff; }
+.odds-support-strong-no    { background: #8b1a1a; color: #ffffff; }
+.cs-compulsory             { margin: 6px 0 2px 0; }
+
+</style>
     """,
     unsafe_allow_html=True,
 )
@@ -1678,141 +1635,6 @@ def normalize_tier(
     return aliases.get(
         normalized,
         normalized or "ALTERNATIVE",
-    )
-
-
-# ============================================================
-# Tier / period / result presentation
-#
-# 這三個函式把內部標準化的字串（OFFICIAL / HT / win …）
-# 轉成「中文顯示文字 + CSS class + 整顆卡片 class」，供
-# render_recommendation 與結果徽章使用。原本卡片渲染是直接
-# 拼字串，統一到這裡之後，新增 tier / period / result 等級
-# 只要改這一處。
-# ============================================================
-
-def tier_presentation(
-    value: Any,
-) -> Tuple[str, str, str]:
-    """
-    Returns (label, pill_class, card_class).
-
-    card_class 是給整顆推薦卡片外框用的（render_recommendation
-    會把 is_heavy 的卡片改成 recommendation-card-heavy），
-    所以這裡只回傳 tier 本身的樣式。
-    """
-
-    tier = normalize_tier(value)
-
-    if tier == "OFFICIAL":
-        return (
-            "正式推薦",
-            "tier-pill tier-official",
-            "recommendation-card-official",
-        )
-
-    if tier == "CORRECT_SCORE":
-        return (
-            "波膽參考",
-            "tier-pill tier-pill-score",
-            "recommendation-card-score",
-        )
-
-    if tier == "ALTERNATIVE":
-        return (
-            "進取備選",
-            "tier-pill tier-alternative",
-            "recommendation-card-alternative",
-        )
-
-    return (
-        clean_text(value) or "備選",
-        "tier-pill tier-pill-unknown",
-        "recommendation-card-alternative",
-    )
-
-
-def period_presentation(
-    value: Any,
-) -> Tuple[str, str]:
-    """Returns (label, pill_class)."""
-
-    period = normalize_period(value)
-
-    if period == "HT":
-        return (
-            "上半場",
-            "period-pill period-ht",
-        )
-
-    if period == "2H":
-        return (
-            "下半場",
-            "period-pill period-2h",
-        )
-
-    if period == "FT":
-        return (
-            "全場",
-            "period-pill",
-        )
-
-    return (
-        clean_text(value) or "全場",
-        "period-pill",
-    )
-
-
-def result_badge(
-    value: Any,
-) -> str:
-    """
-    把結果狀態轉成一段帶 CSS class 的 HTML 徽章。
-    傳入 None / 空值 / pending 時回傳空字串，
-    避免卡片上出現「待確認」這種無意義標籤。
-    """
-
-    if value is None:
-        return ""
-
-    normalized = normalize_result(value)
-
-    if not normalized or normalized == "pending":
-        return ""
-
-    labels = {
-        "win": "全贏",
-        "hit": "命中",
-        "half_win": "半贏",
-        "push": "和局退款",
-        "half_loss": "半輸",
-        "loss": "全輸",
-        "miss": "未命中",
-    }
-
-    classes = {
-        "win": "result-badge result-hit",
-        "hit": "result-badge result-hit",
-        "half_win": "result-badge result-half-win",
-        "push": "result-badge result-push",
-        "half_loss": "result-badge result-half-loss",
-        "loss": "result-badge result-miss",
-        "miss": "result-badge result-miss",
-    }
-
-    label = labels.get(
-        normalized,
-        clean_text(value),
-    )
-
-    css_class = classes.get(
-        normalized,
-        "result-badge result-push",
-    )
-
-    return (
-        f'<span class="{css_class}">'
-        f'{escape(label)}</span>'
     )
 
 
@@ -2696,223 +2518,10 @@ def prepare_matches(
     return output.reset_index(drop=True)
 
 
-# ============================================================
-# Analysis table helpers
-#
-# analysis 表由 GAS 端的 publish_analysis 寫入，裡面六個欄位
-# 都是「已經被 JSON.stringify 過的字串」。Portal 要拿來渲染
-# 前必須反序列化；另外 Sheet 可能回傳真正的空字串、
-# 被截斷的字串，或是已經被 decode 成 dict 的值，
-# 這裡全部兜在一個函式裡統一處理。
-# ============================================================
-
-def parse_json_field(
-    value: Any,
-) -> Any:
-    """
-    把 analysis 表裡的 JSON 字串還原成 Python 物件。
-    傳入 None / 空字串 / 非字串值時原樣回傳（dict / list
-    會直接被上層當成已解析的資料使用）。
-    """
-
-    if value is None:
-        return None
-
-    if isinstance(
-        value,
-        (dict, list),
-    ):
-        return value
-
-    text = clean_text(value)
-
-    if not text:
-        return None
-
-    try:
-        decoded = json.loads(text)
-    except (TypeError, ValueError):
-        return None
-
-    # Sheet 儲存格在 50,000 字元處被截斷時會留下不完整的
-    # JSON，parse 一定會失敗，上面已經兜掉，這裡只回 None。
-    return decoded
-
-
-def prepare_analysis(
-    analysis: pd.DataFrame,
-) -> pd.DataFrame:
-    """
-    把 raw analysis sheet 規整成一張以 match_id 為 key、
-    *_json 欄位已反序列化的表。同一場比賽有多筆時保留最新
-    （updated_at 最大）那筆。
-    """
-
-    if analysis is None or (
-        isinstance(
-            analysis,
-            pd.DataFrame,
-        )
-        and analysis.empty
-    ):
-        return pd.DataFrame(
-            columns=[
-                "match_id",
-                "model_quality_status",
-                "ht_ft_coherence_status",
-                "odds_movement_status",
-                "model_direction",
-                "engine_version",
-                "runtime_seconds",
-                "published_at",
-                "updated_at",
-                "movement_audits_json",
-                "family_out_json",
-                "stress_audits_json",
-                "prior_comparison_json",
-                "correct_scores_json",
-                "consensus_json",
-            ]
-        )
-
-    if not isinstance(
-        analysis,
-        pd.DataFrame,
-    ):
-        # 容錯：若傳入的是 dict / list，先包成 DataFrame
-        try:
-            analysis = pd.DataFrame(list(analysis))
-        except (TypeError, ValueError):
-            return pd.DataFrame()
-
-    if analysis.empty:
-        return pd.DataFrame(
-            columns=list(
-                analysis.columns
-            )
-            or []
-        )
-
-    output = analysis.copy()
-
-    if "match_id" in output.columns:
-        output["match_id"] = output[
-            "match_id"
-        ].map(clean_identifier)
-
-    # *_json 欄位一律反序列化，讓下游 panel 可以直接當 dict 用
-    for column in output.columns:
-        if not isinstance(
-            column,
-            str,
-        ):
-            continue
-
-        if column.endswith("_json"):
-            output[column] = output[
-                column
-            ].map(parse_json_field)
-
-    # 同一場可能有多筆（多次 publish），保留 updated_at 最新的
-    if (
-        "updated_at" in output.columns
-        and "match_id" in output.columns
-        and not output.empty
-    ):
-        output = output.sort_values(
-            by="updated_at",
-            ascending=False,
-            na_position="first",
-        )
-
-        output = output.drop_duplicates(
-            subset=["match_id"],
-            keep="first",
-        )
-
-    return output.reset_index(drop=True)
-
-
-def analysis_for_match(
-    analysis_df: pd.DataFrame,
-    match_id: str,
-) -> Optional[Dict[str, Any]]:
-    """
-    從已處理好的 analysis 表撈出某一場的遙測記錄。
-    找不到時回傳 None，呼叫端應把它當成「沒有資料」處理，
-    而不是顯示空面板。
-    """
-
-    if analysis_df is None or not isinstance(
-        analysis_df,
-        pd.DataFrame,
-    ):
-        return None
-
-    if analysis_df.empty:
-        return None
-
-    target = clean_identifier(match_id)
-
-    if not target:
-        return None
-
-    if "match_id" not in analysis_df.columns:
-        return None
-
-    matches = analysis_df[
-        analysis_df["match_id"]
-        .map(clean_identifier)
-        .eq(target)
-    ]
-
-    if matches.empty:
-        return None
-
-    record = matches.iloc[0].to_dict()
-
-    return {
-        key: value
-        for key, value in record.items()
-        if isinstance(
-            key,
-            str
-        )
-    }
-
-
 def visible_records(
     matches: pd.DataFrame,
     recommendations: pd.DataFrame,
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
-    """過濾只顯示處於可見狀態的賽事與注項。
-
-    賽事必須在 VISIBLE_STATUSES 內，注項則須屬於這些可見賽事，
-    避免出現「有注項但賽事已被隱藏」的孤兒資料。
-    """
-
-    if matches is None:
-        matches = pd.DataFrame()
-
-    if recommendations is None:
-        recommendations = pd.DataFrame()
-
-    if matches.empty:
-        return matches.reset_index(drop=True), (
-            recommendations.reset_index(drop=True)
-        )
-
-    # 防禦性檢查：缺少必要欄位時原樣回傳，避免 KeyError
-    if "status" not in matches.columns:
-        return matches.reset_index(drop=True), (
-            recommendations.reset_index(drop=True)
-        )
-
-    if "status" not in recommendations.columns:
-        return matches.reset_index(drop=True), (
-            recommendations.reset_index(drop=True)
-        )
-
     visible_matches = matches[
         matches["status"].isin(
             VISIBLE_STATUSES
@@ -2924,11 +2533,6 @@ def visible_records(
             VISIBLE_STATUSES
         )
     ].copy()
-
-    if "match_id" not in visible_matches.columns:
-        return visible_matches.reset_index(drop=True), (
-            visible_recommendations.reset_index(drop=True)
-        )
 
     visible_match_ids = {
         clean_identifier(value)
@@ -2991,281 +2595,6 @@ def remove_pick(rec_id: str) -> None:
 
 def clear_all_picks() -> None:
     st.session_state.my_pick_ids = []
-
-
-# ============================================================
-# Selection conflict checks
-#
-# 使用者在「我的選擇」頁面挑了多條推薦後，這裡做一次交叉檢查：
-#   - 同一場比賽選了互斥盤口（compatibility_group 相同，
-#     engine 已經標記 conflict_ids）
-#   - 同一場選了超過一定數量的注項（過度集中）
-#   - 命中率 / 期望值的極端情況
-#
-# 回傳 dict 清單，每個 dict 有 severity（danger/warning/info）
-# 與 message，前端照 severity 套 pick-warning / pick-danger /
-# pick-info 樣式。
-# ============================================================
-
-MAX_PICKS_PER_MATCH = 4
-
-
-def selection_warnings(
-    rows: List[Dict[str, Any]],
-) -> List[Dict[str, Any]]:
-    if not rows:
-        return []
-
-    warnings: List[Dict[str, Any]] = []
-
-    normalized: List[Dict[str, Any]] = [
-        {
-            "rec_id": clean_identifier(row.get("rec_id")),
-            "match_id": clean_identifier(
-                row.get("match_id")
-            ),
-            "tier": normalize_tier(row.get("tier")),
-            "period": normalize_period(row.get("period")),
-            "market": normalize_market(row.get("market")),
-            "market_scope": clean_upper(
-                row.get("market_scope")
-            ),
-            "selection": clean_upper(row.get("selection")),
-            "line": safe_float(row.get("line")),
-            "odds": safe_float(row.get("odds")),
-            "compatibility_group": clean_text(
-                row.get("compatibility_group")
-            ),
-            "conflict_ids": _split_conflict_ids(
-                row.get("conflict_ids")
-            ),
-            "median_hit": normalize_probability(
-                row.get("median_hit")
-            ),
-        }
-        for row in rows
-        if isinstance(row, dict)
-    ]
-
-    # ---- 1. 明確衝突：engine 已標記 conflict_ids ----
-    selected_ids = {
-        item["rec_id"]
-        for item in normalized
-        if item["rec_id"]
-    }
-
-    for item in normalized:
-        for conflict_id in item["conflict_ids"]:
-            if conflict_id in selected_ids:
-                warnings.append({
-                    "severity": "danger",
-                    "message": (
-                        f"直接衝突：{escape(item['rec_id'] or '本項')} "
-                        f"與 {escape(conflict_id)} "
-                        f"互斥，兩者不應同時下注。"
-                    ),
-                })
-
-    # ---- 2. 同一 compatibility_group 內選多項 ----
-    groups: Dict[str, List[Dict[str, Any]]] = {}
-
-    for item in normalized:
-        group = item["compatibility_group"]
-
-        if not group:
-            continue
-
-        groups.setdefault(
-            group,
-            []
-        ).append(item)
-
-    for group, items in groups.items():
-        if len(items) > 1:
-            names = ", ".join(
-                escape(item["rec_id"] or "項目")
-                for item in items
-            )
-
-            warnings.append({
-                "severity": "warning",
-                "message": (
-                    f"相容性群組「{escape(group)}」內已選 {len(items)} 項"
-                    f"（{names}），請確認是否為刻意分散風險。"
-                ),
-            })
-
-    # ---- 3. 同一場選了過多注項 ----
-    by_match: Dict[str, List[Dict[str, Any]]] = {}
-
-    for item in normalized:
-        if not item["match_id"]:
-            continue
-
-        by_match.setdefault(
-            item["match_id"],
-            []
-        ).append(item)
-
-    for match_id, items in by_match.items():
-        if len(items) > MAX_PICKS_PER_MATCH:
-            warnings.append({
-                "severity": "warning",
-                "message": (
-                    f"單場過度集中：{escape(match_id)} 已選 "
-                    f"{len(items)} 項，建議不超過 "
-                    f"{MAX_PICKS_PER_MATCH} 項。"
-                ),
-            })
-
-    # ---- 4. 同一場、同一時段、同盤口但相反 selection ----
-    for match_id, items in by_match.items():
-        for i, first in enumerate(items):
-            for second in items[i + 1:]:
-                if (
-                    first["period"] == second["period"]
-                    and first["market"] == second["market"]
-                    and first["market_scope"]
-                    == second["market_scope"]
-                    and first["line"] == second["line"]
-                    and first["selection"]
-                    and second["selection"]
-                    and first["selection"]
-                    != second["selection"]
-                ):
-                    warnings.append({
-                        "severity": "danger",
-                        "message": (
-                            f"同一盤口相反方向："
-                            f"{escape(first['rec_id'])} 與 "
-                            f"{escape(second['rec_id'])} "
-                            f"為互斥盤口。"
-                        ),
-                    })
-
-    # ---- 5. 賠率過低提醒 ----
-    for item in normalized:
-        odds = item["odds"]
-
-        if (
-            odds is not None
-            and odds < 1.05
-        ):
-            warnings.append({
-                "severity": "info",
-                "message": (
-                    f"{escape(item['rec_id'] or '項目')} "
-                    f"賠率過低（{odds:.2f}），"
-                    f"扣水後幾乎沒有預期回報。"
-                ),
-            })
-
-    # 去重並限制數量，避免長清單淹沒畫面
-    seen = set()
-    deduped: List[Dict[str, Any]] = []
-
-    for warning in warnings:
-        key = (
-            warning["severity"],
-            warning["message"],
-        )
-
-        if key in seen:
-            continue
-
-        seen.add(key)
-        deduped.append(warning)
-
-    return deduped[:12]
-
-
-def _split_conflict_ids(value: Any) -> List[str]:
-    """
-    把 conflict_ids 欄位統一拆成字串清單。
-    可接受逗號分隔字串、JSON 陣列、單一字串或 None。
-    """
-
-    if value is None:
-        return []
-
-    if isinstance(
-        value,
-        (list, tuple),
-    ):
-        return [
-            clean_identifier(item)
-            for item in value
-            if clean_text(item)
-        ]
-
-    if isinstance(
-        value,
-        str,
-    ):
-        text = value.strip()
-
-        if not text or text.lower() == "none":
-            return []
-
-        # 已經是 JSON 陣列字串就直接 parse
-        if text.startswith("["):
-            try:
-                parsed = json.loads(text)
-
-                if isinstance(
-                    parsed,
-                    list,
-                ):
-                    return [
-                        clean_identifier(item)
-                        for item in parsed
-                        if clean_text(item)
-                    ]
-            except (TypeError, ValueError):
-                pass
-
-        # 退化成逗號分隔
-        return [
-            clean_identifier(part)
-            for part in text.split(",")
-            if clean_text(part)
-        ]
-
-    return []
-
-
-# ============================================================
-# Expected value formatting
-# ============================================================
-
-def format_ev(
-    value: Any,
-    precision: int = 1,
-) -> str:
-    """
-    把期望值格式化成「+12.3% / -5.4%」的形式。
-    None、0 或無效值顯示成中性的「0.0%」。
-    """
-
-    number = safe_float(value)
-
-    if number is None:
-        return "0.0%"
-
-    percentage = number * 100.0
-
-    if abs(percentage) < 0.05:
-        return "0.0%"
-
-    if percentage > 0:
-        return (
-            f"+{percentage:.{precision}f}%"
-        )
-
-    return (
-        f"{percentage:.{precision}f}%"
-    )
-
 
 
 def update_pick_selection(
@@ -3521,12 +2850,10 @@ def render_recommendation(
         else ""
     )
 
-    # ---- V3 movement chip ----
+    # ---- Odds support chip (人手盤口支持度，已取代 V3 movement) ----
     movement_chips: List[str] = []
 
-    verdict = clean_upper(
-        row.get("movement_verdict")
-    )
+    verdict = None
 
     if verdict:
         cls = movement_status_class(
@@ -3712,6 +3039,12 @@ def render_recommendation(
         movement_chips
     )
 
+    # ---- 盤口支持度（人手判定，綠→黃→紅）----
+    _support_html = odds_support_block(row)
+
+    if _support_html:
+        statistics.append(_support_html)
+
     commentary_class = (
         "commentary commentary-heavy"
         if heavy
@@ -3871,26 +3204,12 @@ def render_correct_score_cards(
 
 def render_movement_audit_panel(
     analysis: Dict[str, Any],
-    candidate_id: Optional[str] = None,
 ) -> None:
     audits = parse_json_field(
         analysis.get(
             "movement_audits_json"
         )
     )
-
-    if audits is None:
-        audits = []
-
-    # 兼容 list 與 dict 兩種結構
-    if isinstance(audits, dict):
-        # 舊結構：以 candidate_id 為 key 的 dict
-        if candidate_id:
-            audits = [
-                audits.get(candidate_id)
-            ]
-        else:
-            audits = list(audits.values())
 
     if not isinstance(audits, list) or not audits:
         st.info(
@@ -3899,20 +3218,7 @@ def render_movement_audit_panel(
 
         return
 
-    # 若指定了 candidate_id，只保留屬於該推薦的記錄
-    if candidate_id:
-        audits = [
-            a for a in audits
-            if isinstance(a, dict)
-            and clean_text(a.get("candidate_id")) == candidate_id
-        ]
-
-    if not audits:
-        st.info("本場沒有可用的走勢審計資料。")
-        return
-
-    # 用 HTML 表格渲染（st.dataframe 不支援 HTML 標籤）
-    html_rows = []
+    rows: List[Dict[str, Any]] = []
 
     for audit in audits:
         if not isinstance(audit, dict):
@@ -3947,63 +3253,82 @@ def render_movement_audit_panel(
             else ""
         )
 
-        verdict = audit.get("verdict")
-        strength = audit.get("strength")
+        rows.append({
+            "候選盤": (
+                escape(clean_text(audit.get('label')))
+                + "<br>"
+                + "<small>"
+                + escape(clean_text(audit.get('period'))) + " · "
+                + escape(clean_upper(audit.get('market')))
+                + "</small>"
+            ),
+            "走勢結果": (
+                '<span class="{cls}">{label} · {strength}</span>'.format(
+                    cls=movement_status_class(audit.get("verdict")),
+                    label=movement_status_chinese(audit.get('verdict')),
+                    strength=movement_status_chinese(audit.get('strength')),
+                )
+            ),
+            "莊家一致": format_probability(
+                audit.get(
+                    "agreement_ratio"
+                )
+            ),
+            "開盤概率": format_probability(
+                audit.get(
+                    "consensus_opening_probability"
+                ),
+                2,
+            ),
+            "最新概率": format_probability(
+                audit.get(
+                    "consensus_latest_probability"
+                ),
+                2,
+            ),
+            "概率變動": (
+                f"{sign}{change_pp:.2f}pp"
+                if change_pp is not None
+                else "—"
+            ),
+            "Pinnacle": (
+                movement_status_chinese(
+                    primary.get("status")
+                )
+            ),
+            "HKJC": (
+                movement_status_chinese(
+                    hkjc.get("status")
+                )
+            ),
+            "行動提示": escape(
+                clean_text(
+                    audit.get("actionability")
+                ).replace("_", " ")
+            ),
+        })
 
-        html_rows.append(
-            f"""
-            <tr>
-                <td>
-                    <strong>{escape(clean_text(audit.get('label')))}</strong><br>
-                    <small style="opacity:0.7">
-                        {escape(clean_text(audit.get('period')))}
-                        &nbsp;·&nbsp;
-                        {escape(clean_upper(audit.get('market')))}
-                    </small>
-                </td>
-                <td class="{movement_status_class(verdict)}">
-                    {movement_status_chinese(verdict)}
-                    &nbsp;·&nbsp;
-                    {movement_status_chinese(strength)}
-                </td>
-                <td>{format_probability(audit.get('agreement_ratio'))}</td>
-                <td>{format_probability(audit.get('consensus_opening_probability'), 2)}</td>
-                <td>{format_probability(audit.get('consensus_latest_probability'), 2)}</td>
-                <td>{f"{sign}{change_pp:.2f}pp" if change_pp is not None else "—"}</td>
-                <td>{movement_status_chinese(primary.get('status'))}</td>
-                <td>{movement_status_chinese(hkjc.get('status'))}</td>
-                <td>{escape(clean_text(audit.get('actionability', '')).replace('_', ' '))}</td>
-            </tr>
-            """
-        )
+    if not rows:
+        st.info("本場沒有可用的走勢審計資料。")
+        return
 
-    table_html = f"""
-    <table class="analysis-table">
-        <thead>
-            <tr>
-                <th>候選盤</th>
-                <th>走勢結果</th>
-                <th>莊家一致</th>
-                <th>開盤概率</th>
-                <th>最新概率</th>
-                <th>概率變動</th>
-                <th>Pinnacle</th>
-                <th>HKJC</th>
-                <th>行動提示</th>
-            </tr>
-        </thead>
-        <tbody>
-            {''.join(html_rows)}
-        </tbody>
-    </table>
-    """
+    display = pd.DataFrame(rows)
 
-    render_html(table_html)
+    st.dataframe(
+        display,
+        use_container_width=True,
+        hide_index=True,
+        column_config={
+            "候選盤": st.column_config.TextColumn(
+                "候選盤",
+                width="medium",
+            ),
+        },
+    )
 
 
 def render_family_out_panel(
     analysis: Dict[str, Any],
-    candidate_id: Optional[str] = None,
 ) -> None:
     family = parse_json_field(
         analysis.get(
@@ -4011,33 +3336,14 @@ def render_family_out_panel(
         )
     )
 
-    if family is None:
-        family = []
-
-    # 兼容 list 與 dict 兩種結構
-    if isinstance(family, dict):
-        if candidate_id:
-            family = [
-                family.get(candidate_id)
-            ]
-        else:
-            family = list(family.values())
-
-    if not isinstance(family, list) or not family:
+    if not isinstance(family, dict) or not family:
         st.info("本場沒有 family-out 穩健性資料。")
         return
 
     rows: List[Dict[str, Any]] = []
 
-    for record in family:
+    for key, record in family.items():
         if not isinstance(record, dict):
-            continue
-
-        # 若指定 candidate_id，只保留屬於該推薦的記錄
-        if (
-            candidate_id
-            and clean_text(record.get("candidate_id")) != candidate_id
-        ):
             continue
 
         probability = record.get(
@@ -4059,7 +3365,7 @@ def render_family_out_panel(
         rows.append({
             "候選盤": escape(
                 clean_text(
-                    record.get("label") or record.get("candidate_id")
+                    record.get("label") or key
                 )
             ),
             "結果": (
@@ -4088,45 +3394,15 @@ def render_family_out_panel(
         st.info("本場沒有 family-out 資料。")
         return
 
-    # 用 HTML 表格渲染（st.dataframe 不支援 HTML 標籤）
-    html_rows = []
-
-    for row in rows:
-        html_rows.append(
-            f"""
-            <tr>
-                <td><strong>{row['候選盤']}</strong></td>
-                <td>{row['結果']}</td>
-                <td>{row['穩健性']}</td>
-                <td>{row['最低命中率']}</td>
-                <td>{row['中位命中率']}</td>
-            </tr>
-            """
-        )
-
-    table_html = f"""
-    <table class="analysis-table">
-        <thead>
-            <tr>
-                <th>候選盤</th>
-                <th>結果</th>
-                <th>穩健性</th>
-                <th>最低命中率</th>
-                <th>中位命中率</th>
-            </tr>
-        </thead>
-        <tbody>
-            {''.join(html_rows)}
-        </tbody>
-    </table>
-    """
-
-    render_html(table_html)
+    st.dataframe(
+        pd.DataFrame(rows),
+        use_container_width=True,
+        hide_index=True,
+    )
 
 
 def render_stress_panel(
     analysis: Dict[str, Any],
-    candidate_id: Optional[str] = None,
 ) -> None:
     stress = parse_json_field(
         analysis.get(
@@ -4134,40 +3410,22 @@ def render_stress_panel(
         )
     )
 
-    if stress is None:
-        stress = []
-
-    # 兼容 list 與 dict 兩種結構
-    if isinstance(stress, dict):
-        if candidate_id:
-            stress = [
-                stress.get(candidate_id)
-            ]
-        else:
-            stress = list(stress.values())
-
-    if not isinstance(stress, list) or not stress:
+    if not isinstance(stress, dict) or not stress:
         st.info("本場沒有壓力測試資料。")
         return
 
     rows: List[Dict[str, Any]] = []
 
-    for candidate_stress in stress:
-        if not isinstance(candidate_stress, dict):
-            continue
-
-        # 若指定 candidate_id，只保留屬於該推薦的記錄
-        if (
-            candidate_id
-            and clean_text(candidate_stress.get("candidate_id")) != candidate_id
+    for candidate_key, candidate_stress in stress.items():
+        if not isinstance(
+            candidate_stress,
+            dict,
         ):
             continue
 
         label = candidate_stress.get(
             "label"
-        ) or candidate_stress.get(
-            "candidate_id"
-        )
+        ) or candidate_key
 
         for level_key, level_label in [
             ("light", "輕度"),
@@ -4176,7 +3434,7 @@ def render_stress_panel(
         ]:
             record = candidate_stress.get(
                 level_key,
-                candidate_stress.get(level_key + "_stress", {}),
+                {},
             )
 
             if not isinstance(record, dict):
@@ -4190,80 +3448,31 @@ def render_stress_panel(
                 "最低命中率": format_probability(
                     record.get(
                         "minimum_hit_probability"
-                    ) or record.get("minimum")
+                    )
                 ),
                 "中位命中率": format_probability(
                     record.get(
                         "median_hit_probability"
-                    ) or record.get("median")
+                    )
                 ),
                 "情境數": record.get(
                     "scenario_count"
-                ) or record.get("count"),
+                ),
             })
 
     if not rows:
         st.info("本場沒有壓力測試資料。")
         return
 
-    # 按候選盤分組，用 HTML 渲染
-    from collections import OrderedDict
-
-    grouped: OrderedDict[str, List[Dict[str, Any]]] = OrderedDict()
-
-    for row in rows:
-        label = row["候選盤"]
-        if label not in grouped:
-            grouped[label] = []
-        grouped[label].append(row)
-
-    html_parts = []
-
-    for label, items in grouped.items():
-        html_parts.append(
-            f'<div class="stress-group"><strong>{label}</strong></div>'
-        )
-
-        item_rows = []
-
-        for item in items:
-            item_rows.append(
-                f"""
-                <tr>
-                    <td>{item['程度']}</td>
-                    <td>{item['最低命中率']}</td>
-                    <td>{item['中位命中率']}</td>
-                    <td>{item['情境數'] if item['情境數'] is not None else '—'}</td>
-                </tr>
-                """
-            )
-
-        html_parts.append(
-            f"""
-            <table class="analysis-table">
-                <thead>
-                    <tr>
-                        <th>程度</th>
-                        <th>最低命中率</th>
-                        <th>中位命中率</th>
-                        <th>情境數</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {''.join(item_rows)}
-                </tbody>
-            </table>
-            """
-        )
-
-    render_html(
-        f'<div class="stress-container">{"".join(html_parts)}</div>'
+    st.dataframe(
+        pd.DataFrame(rows),
+        use_container_width=True,
+        hide_index=True,
     )
 
 
 def render_prior_panel(
     analysis: Dict[str, Any],
-    candidate_id: Optional[str] = None,
 ) -> None:
     prior = parse_json_field(
         analysis.get(
@@ -4271,37 +3480,22 @@ def render_prior_panel(
         )
     )
 
-    if prior is None:
-        prior = []
+    if not isinstance(prior, dict) or not prior:
+        st.info("本場沒有 prior 比較資料。")
+        return
 
-    # 兼容 list 與 dict 兩種結構
-    if isinstance(prior, dict):
-        # 舊結構：{candidate_id: {...}} 或 {priors: {...}}
-        if "priors" in prior and isinstance(prior["priors"], dict):
-            items = list(prior["priors"].items())
-        elif candidate_id and candidate_id in prior:
-            items = [(candidate_id, prior[candidate_id])]
-        else:
-            items = list(prior.items())
-    elif isinstance(prior, list):
-        items = []
-        for item in prior:
-            if not isinstance(item, dict):
-                continue
-            if candidate_id and clean_text(item.get("candidate_id")) != candidate_id:
-                continue
-            name = item.get("name") or item.get("prior_name") or item.get("label")
-            items.append((name, item))
-    else:
-        items = []
+    priors = prior.get(
+        "priors",
+        {},
+    )
 
-    if not items:
+    if not isinstance(priors, dict) or not priors:
         st.info("本場沒有 prior 比較資料。")
         return
 
     rows: List[Dict[str, Any]] = []
 
-    for prior_name, prior_record in items:
+    for prior_name, prior_record in priors.items():
         if not isinstance(prior_record, dict):
             continue
 
@@ -4312,21 +3506,21 @@ def render_prior_panel(
             "中位命中率": format_probability(
                 prior_record.get(
                     "median_hit"
-                ) or prior_record.get("median")
+                )
             ),
             "最低命中率": format_probability(
                 prior_record.get(
                     "minimum_hit"
-                ) or prior_record.get("minimum")
+                )
             ),
             "中位 EV": format_ev(
                 prior_record.get(
                     "median_expected_return"
-                ) or prior_record.get("expected_value")
+                )
             ),
             "備註": escape(
                 clean_text(
-                    prior_record.get("note") or prior_record.get("description")
+                    prior_record.get("note")
                 )
             ),
         })
@@ -4335,100 +3529,18 @@ def render_prior_panel(
         st.info("本場沒有 prior 比較資料。")
         return
 
-    # 用 HTML 表格渲染
-    html_rows = []
-
-    for row in rows:
-        html_rows.append(
-            f"""
-            <tr>
-                <td><strong>{row['Prior']}</strong></td>
-                <td>{row['中位命中率']}</td>
-                <td>{row['最低命中率']}</td>
-                <td>{row['中位 EV']}</td>
-                <td>{row['備註']}</td>
-            </tr>
-            """
-        )
-
-    table_html = f"""
-    <table class="analysis-table">
-        <thead>
-            <tr>
-                <th>Prior 模型</th>
-                <th>中位命中率</th>
-                <th>最低命中率</th>
-                <th>中位 EV</th>
-                <th>備註</th>
-            </tr>
-        </thead>
-        <tbody>
-            {''.join(html_rows)}
-        </tbody>
-    </table>
-    """
-
-    render_html(table_html)
+    st.dataframe(
+        pd.DataFrame(rows),
+        use_container_width=True,
+        hide_index=True,
+    )
 
 
 def render_analysis_panels(
     analysis: Optional[Dict[str, Any]],
-    candidate_id: Optional[str] = None,
 ) -> None:
     if not analysis:
         return
-
-    # ---- 除錯模式：顯示 analysis 表各欄位的實際內容 ----
-    debug_mode = st.session_state.get(
-        "analysis_debug_mode",
-        False,
-    )
-
-    if debug_mode:
-        st.warning(
-            "🐛 **Analysis Debug Mode 開啟**"
-        )
-
-        for field in [
-            "movement_audits_json",
-            "family_out_json",
-            "stress_audits_json",
-            "prior_comparison_json",
-            "correct_scores_json",
-            "consensus_json",
-        ]:
-            raw = analysis.get(field, "")
-            raw_len = len(raw) if isinstance(raw, str) else 0
-
-            parsed = parse_json_field(
-                raw
-            )
-
-            if isinstance(
-                parsed,
-                list,
-            ):
-                count = len(parsed)
-            elif isinstance(
-                parsed,
-                dict,
-            ):
-                count = len(parsed)
-            else:
-                count = "N/A"
-
-            st.write(
-                f"**{field}**: "
-                f"raw_len={raw_len}, "
-                f"parsed_type={type(parsed).__name__}, "
-                f"count={count}"
-            )
-
-            if raw_len > 0 and not parsed:
-                st.error(
-                    f"⚠️ {field} 有 {raw_len} 字元但解析失敗！"
-                    f"前 200 字：{str(raw)[:200]}"
-                )
 
     has_movement = parse_json_field(
         analysis.get(
@@ -4454,29 +3566,12 @@ def render_analysis_panels(
         )
     )
 
-    if debug_mode:
-        st.info(
-            f"has_movement={bool(has_movement)}, "
-            f"has_family={bool(has_family)}, "
-            f"has_stress={bool(has_stress)}, "
-            f"has_prior={bool(has_prior)}"
-        )
-
     if not any([
         has_movement,
         has_family,
         has_stress,
         has_prior,
     ]):
-        if debug_mode:
-            st.error(
-                "❌ 所有欄位都為空！"
-                "請檢查 App 端的 _debug_log 輸出。"
-            )
-        else:
-            st.info(
-                "本場沒有可用的遙測資料。"
-            )
         return
 
     engine_version = escape(
@@ -4536,8 +3631,7 @@ def render_analysis_panels(
         expanded=False,
     ):
         render_movement_audit_panel(
-            analysis,
-            candidate_id=candidate_id,
+            analysis
         )
 
     with st.expander(
@@ -4545,8 +3639,7 @@ def render_analysis_panels(
         expanded=False,
     ):
         render_family_out_panel(
-            analysis,
-            candidate_id=candidate_id,
+            analysis
         )
 
     with st.expander(
@@ -4554,8 +3647,7 @@ def render_analysis_panels(
         expanded=False,
     ):
         render_stress_panel(
-            analysis,
-            candidate_id=candidate_id,
+            analysis
         )
 
     with st.expander(
@@ -4564,9 +3656,116 @@ def render_analysis_panels(
         expanded=False,
     ):
         render_prior_panel(
-            analysis,
-            candidate_id=candidate_id,
+            analysis
         )
+
+
+# ============================================================
+# 11a. Odds support level (人手盤口支持度，取代 V3 movement)
+# ============================================================
+
+ODDS_SUPPORT_LEVELS = (
+    "強烈支持",
+    "支持",
+    "混合",
+    "反對",
+    "強烈反對",
+)
+
+_ODDS_SUPPORT_CLASS = {
+    "強烈支持": "odds-support-strong-yes",
+    "支持": "odds-support-yes",
+    "混合": "odds-support-mixed",
+    "反對": "odds-support-no",
+    "強烈反對": "odds-support-strong-no",
+}
+
+
+def normalize_odds_support(value: Any) -> str:
+    """把欄位值收斂成五級之一；無法辨認時回空字串（不渲染）。"""
+    text = clean_text(value)
+    if not text:
+        return ""
+    for level in ODDS_SUPPORT_LEVELS:
+        if text == level:
+            return level
+    compact = text.replace(" ", "").replace("＋", "")
+    aliases = {
+        "強烈支持": ("強烈支持", "非常支持", "極力支持", "STRONGSUPPORT", "STRONG_YES"),
+        "支持": ("支持", "SUPPORT", "YES"),
+        "混合": ("混合", "中性", "參半", "MIXED", "NEUTRAL"),
+        "反對": ("反對", "OPPOSE", "NO"),
+        "強烈反對": ("強烈反對", "非常反對", "STRONGOPPOSE", "STRONG_NO"),
+    }
+    for level, keys in aliases.items():
+        for key in keys:
+            if compact == key.lower() or compact == key.upper() or compact == key:
+                return level
+    return ""
+
+
+def odds_support_block(row: Any) -> str:
+    """渲染「📊 盤口支持度」色塊；無值時回空字串。"""
+    level = normalize_odds_support(
+        row.get("odds_support_level") if isinstance(row, dict) else getattr(row, "odds_support_level", "")
+    )
+    if not level:
+        return ""
+    cls = _ODDS_SUPPORT_CLASS.get(level, "odds-support-mixed")
+    return (
+        '<span class="odds-support {cls}">'
+        "📊 盤口支持度：<strong>{label}</strong>"
+        "</span>"
+    ).format(cls=cls, label=escape(level))
+
+
+def render_correct_scores_compulsory(
+    match: Dict[str, Any],
+    match_recommendations: pd.DataFrame,
+) -> None:
+    """每場比賽必顯示的 2 個波膽：優先 recommendations.cs_1/cs_2，退回 analysis。"""
+    picks: List[str] = []
+
+    if isinstance(match_recommendations, pd.DataFrame) and not match_recommendations.empty:
+        for col in ("cs_1", "cs_2"):
+            if col in match_recommendations.columns:
+                for value in match_recommendations[col].dropna().tolist():
+                    text = clean_text(value)
+                    if text and text not in picks:
+                        picks.append(text)
+                    if len(picks) >= 2:
+                        break
+            if len(picks) >= 2:
+                break
+
+    if len(picks) < 2:
+        for col in ("cs_1", "cs_2"):
+            text = clean_text(match.get(col))
+            if text and text not in picks:
+                picks.append(text)
+            if len(picks) >= 2:
+                break
+
+    if not picks:
+        st.caption("🎯 波膽參考：本場尚未生成（引擎未提供 correct_scores）")
+        return
+
+    st.markdown("#### 🎯 波膽參考（每場必列）")
+    st.caption(
+        "波膽由 FT 模型自動生成，屬高風險參考；"
+        "同一場的不同比分互相排斥。"
+    )
+
+    shown = picks[:2]
+    cols = st.columns(len(shown))
+    for i, score in enumerate(shown):
+        with cols[i]:
+            render_html(
+                '<div class="score-card cs-compulsory">'
+                "<strong>波膽 {n}</strong>"
+                "<div>{s}</div>"
+                "</div>".format(n=i + 1, s=escape(score))
+            )
 
 
 # ============================================================
@@ -4771,23 +3970,8 @@ def render_match(
             "</div>"
         )
 
-    # movement hint in heading
+    # heading movement hint 已移除（V3 movement 停用，改用人手盤口支持度）
     movement_status = ""
-
-    if analysis is not None:
-        mv = clean_upper(
-            analysis.get(
-                "odds_movement_status"
-            )
-        )
-
-        if mv:
-            movement_status = (
-                '<span class="period-pill {cls}">📈 {label}</span> '.format(
-                    cls=movement_status_class(mv),
-                    label=movement_status_chinese(mv),
-                )
-            )
 
     with st.expander(
         title,
@@ -4813,30 +3997,19 @@ def render_match(
             """
         )
 
-        # ---- Correct-score reference cards ----
-        if correct_scores and isinstance(
-            correct_scores,
-            list,
-        ) and correct_scores:
-            st.markdown(
-                "#### 🎯 FT 波膽參考"
-            )
-
-            st.caption(
-                "波膽由 FT 模型自動生成，屬高風險參考；"
-                "同一場的不同比分互相排斥。"
-            )
-
-            render_correct_score_cards(
-                correct_scores
-            )
+        # ---- 波膽：每場 compulsory（不再包在條件內）----
+        render_correct_scores_compulsory(
+            match,
+            match_recommendations,
+        )
 
         # ---- V3 analysis panels ----
-        if analysis is not None:
-            render_analysis_panels(
-                analysis,
-                candidate_id=None,  # 整場層級顯示全部
-            )
+        # 已停用：盤口支持度由 recommendations.odds_support_level 人手提供。
+        # analysis 工作表仍照常抓取備份（appscript 相容），只是不在賽事頁渲染。
+        # if analysis is not None:
+        #     render_analysis_panels(
+        #         analysis
+        #     )
 
         official = match_recommendations[
             match_recommendations["tier"]
@@ -5249,7 +4422,7 @@ with st.sidebar:
         "頁面",
         [
             "⚽ Match Centre",
-            "📐 角球專區",
+            "📌 過關專區",
             "🧺 我的選擇",
             "📜 完場紀錄",
         ],
@@ -5359,19 +4532,6 @@ with st.sidebar:
         value=False,
         help=(
             "勾選後只列出已完成市場走勢審計的場次"
-        ),
-    )
-
-    st.markdown("---")
-
-    st.checkbox(
-        "🐛 Analysis 除錯模式",
-        value=False,
-        key="analysis_debug_mode",
-        help=(
-            "開啟後會顯示 analysis 表各欄位的"
-            "原始字元數、解析結果與筆數，"
-            "用於排查走勢審計 / prior 不顯示的問題"
         ),
     )
 
@@ -5559,10 +4719,9 @@ if navigation == "⚽ Match Centre":
     movement_count = int(
         active_recommendations[
             "movement_verdict"
-        ]
-        .map(clean_upper)
-        .ne("")
-        .sum()
+            .map(clean_upper)
+            .ne("")
+        ].sum()
     )
 
     first, second, third, fourth, fifth = (
@@ -5649,7 +4808,7 @@ if navigation == "⚽ Match Centre":
 # 23. Manual Parlay Corner
 # ============================================================
 
-elif navigation == "📐 角球專區":
+elif navigation == "📌 過關專區":
     render_html(
         """
         <div class="parlay-hero">
@@ -5658,12 +4817,12 @@ elif navigation == "📐 角球專區":
             </div>
 
             <div class="parlay-hero-title">
-                📐 助手角球專區
+                📌 雨姐過關專區
             </div>
 
             <div class="parlay-hero-copy">
-                集中查看最新角球推介。
-                本區內容不是系統推薦，均為個人建議；不會進行
+                集中查看最新人手過關推介、文字訊息及圖片。
+                本區內容以簡單公告形式顯示，不會進行
                 自動計算、盤口分析或結果結算。
             </div>
 
@@ -5680,7 +4839,7 @@ elif navigation == "📐 角球專區":
 
     with refresh_column:
         if st.button(
-            "🔄 更新角球專區",
+            "🔄 更新過關專區",
             key="refresh_parlay_corner",
             use_container_width=True,
         ):
@@ -5707,9 +4866,9 @@ elif navigation == "📐 角球專區":
                     📭
                 </div>
 
-                暫時未有角球推介。
+                暫時未有過關推介。
                 <br>
-                新的內容將會顯示在這裡。
+                新的 Google Form 提交內容將會顯示在這裡。
             </div>
             """
         )
@@ -5723,7 +4882,7 @@ elif navigation == "📐 角球專區":
         ):
             title = clean_text(
                 post.get("title")
-            ) or "最新角球推介"
+            ) or "最新過關推介"
 
             recommendation = clean_text(
                 post.get("recommendation")
